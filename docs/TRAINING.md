@@ -1,6 +1,8 @@
 # Training code and provenance
 
-The original video training code is already versioned in this repository:
+Standalone training repository: [roshanraj9136/dfd-fcg-training](https://github.com/roshanraj9136/dfd-fcg-training).
+
+The original video training code is also versioned directly in this repository:
 
 | Component | Code | Role |
 |---|---|---|

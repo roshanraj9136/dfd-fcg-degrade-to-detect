@@ -1,12 +1,12 @@
 # Fake, or just compressed? Self-calibrating DFD-FCG
 
-**Presentation:** [live + laptop demo](docs/DEMO.md) · [training code, recovered run and custom videos](docs/TRAINING.md).
+**Presentation:** [live + laptop demo](docs/DEMO.md) · [training code, recovered run and custom videos](docs/TRAINING.md) · [standalone training repo](https://github.com/roshanraj9136/dfd-fcg-training).
 
 An extension of **DFD-FCG** (Han, Huang, Hua, Chen, *CVPR 2025*), the video deepfake detector built on a
 frozen CLIP ViT-L/14. B.Tech project by Roshan Raj, building on our earlier exact-attribution study
 ([dfd-fcg-explainability](https://github.com/roshanraj9136/dfd-fcg-explainability)).
 
-* **Video checker (Vercel):** https://dfd-fcg-degrade-to-detect.vercel.app · upload a face video, get REAL / FAKE, a short reason and a "sure / not sure" label (version 2: every person, 8 clips from 10 s; [accuracy study](results/accuracy_study.md))
+* **Video checker (Vercel):** https://dfd-fcg-degrade-to-detect.vercel.app · upload a face video, get a firm REAL / FAKE answer, confidence, and per-detector explanation (3-network ensemble, 8 clips from 10 s; [accuracy study](results/accuracy_study.md))
 * **Viva guide (Vercel):** https://dfd-fcg-viva.vercel.app · the problem, the cause, the fix and the architecture in plain language
 * **Checker backend (Hugging Face ZeroGPU):** https://huggingface.co/spaces/roshan9136/dfd-fcg-checker
 * **Results API (Render):** https://dfd-fcg-degrade-to-detect-api.onrender.com/api/health · **Database:** Neon Postgres
@@ -172,9 +172,9 @@ model and the probe on any video.
 
 ```
 browser ── checker site (web/checker, Vercel) ──video──▶ Hugging Face Space, ZeroGPU (service/space)
-                                                           find every face (CPU) → DFD-FCG on 8 clips per face + blur test
+                                                           find every face (CPU) → 3-network ensemble on 8 clips per face + blur test
                                                            (ZeroGPU, CPU fallback) → self-calibration → most suspicious face
-                                                           → "sure / not sure" + explanation
+                                                           → firm REAL / FAKE + explanation
                                                            ◀── weights from a private HF model repo (research use only)
                                                            ──▶ Neon Postgres: anonymous log (table analyses)
 browser ── viva site (web/viva, Vercel) ──▶ results API (web/api, Render) ──read-only──▶ Neon Postgres (kv, videos)
@@ -188,9 +188,9 @@ browser ── viva site (web/viva, Vercel) ──▶ results API (web/api, Rend
   the DFD-FCG passes (detector + blur test) book a ZeroGPU slot, with a duration that grows with the number of
   passes (faces × clips). If ZeroGPU refuses (quota used up, no free GPU), the same passes run on a CPU copy of
   the model loaded at startup: same scores, slower (about a minute per video).
-  **Version 2 settings** (`service/app/pipeline.py`, environment variables): `CLIPS=8`, `WINDOW_SEC=10` (8 clips
-  from the first 10 s), `MAX_FACES=2` (every clear face; the most suspicious decides), `FLIP_TTA=0`,
-  `CERT_MARGIN=0.16` ("not sure" when the corrected score is within 0.16 of 0.5). `CLIPS=2 WINDOW_SEC=0
+  **Live settings** (`service/app/pipeline.py`, environment variables): `CLIPS=8`, `WINDOW_SEC=10` (8 clips
+  from the first 10 s, with multi-track clip recovery on edited cuts), `MAX_FACES=2` (every clear face; the most suspicious decides), `FLIP_TTA=0`,
+  `CERT_MARGIN=0` (always a firm REAL / FAKE answer; setting `0.16` restores the earlier version-2 abstention band). `CLIPS=2 WINDOW_SEC=0
   MAX_FACES=1` reproduces version 1 (= the research clip layout) exactly. The settings were chosen on 117 videos
   that are in no reported result and then tested once on the 225 test videos: `service/study/` and
   [results/accuracy_study.md](results/accuracy_study.md).

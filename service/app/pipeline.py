@@ -25,6 +25,7 @@ frames in the same +-6 frame window as the research pipeline.
 """
 import base64
 import copy
+import gc
 import json
 import math
 import os
@@ -37,7 +38,8 @@ import numpy as np
 import torch
 
 from reliability import (InvalidScores, finite_array, fusion_logit, logit, mean_probability,
-                         probability, readout_shift, sigmoid, track_candidate, validate_readout)
+                         probability, readout_shift, select_face_tracks, sigmoid,
+                         track_candidate, validate_readout)
 
 from qa import probes
 from qa.conditions import FRAME_FN, FULL_FRAME, _seed, _x264, _xvid_then_x264, shift_M
@@ -143,6 +145,7 @@ class Analyzer:
         torch.backends.cudnn.benchmark = False
         _warm_numba()
         self.model = load_model(device=device)
+        gc.collect()
         self.rec = Recorder(self.model)
         m = json.load(open(MODEL_JSON))
         sc = m["selfcal"]
@@ -156,6 +159,7 @@ class Analyzer:
         shared = {}
         self.extra = {n: make_member(self.fusion["detectors"][n], device, shared, here=fj.parent)
                       for n in (self.fusion or {}).get("members", []) if n != "dfd"}
+        gc.collect()
 
     def cpu_twin(self):
         """Same analyser with its own CPU copy of DFD-FCG (shares the face models and the read-out).
@@ -198,11 +202,10 @@ class Analyzer:
         cap.release()
         return small, fps_int, s, hw
 
-    def find_faces(self, small, needed, progress=lambda step, frac: None, max_faces=None):
-        """Detector on a sparse grid. Face 1 is the one the research-matched website always used (largest face at
-        the first detection, then the nearest face in each frame). Further faces are followed the same way among the
-        remaining detections, without ever jumping across the frame, and are kept only if they are large and
-        present most of the time. Returns [{frame: box}] (box in `small` coordinates), main face first."""
+    def find_faces(self, small, needed, progress=lambda step, frac: None, max_faces=None,
+                   layout=None, candidate_layout=None, return_layout=False):
+        """Detector on a sparse grid. Preserves the exact original greedy track whenever it covers `needed`,
+        falling back to multi-track / partial-window recovery on edited videos with scene cuts or intro overlays."""
         max_faces = MAX_FACES if max_faces is None else max_faces
         n = len(small)
         det_frames = sorted(set(range(0, n, DET_EVERY)) | {int(needed[0])})
@@ -211,35 +214,14 @@ class Analyzer:
             d = self.fa.face_detector.detect_from_image(small[i].copy())
             free[i] = [np.asarray(b[:4], float) for b in d if b[4] > 0.5]
             progress("face", 0.3 * (k + 1) / len(det_frames))
-        faces = []
-        for f in range(max_faces):
-            boxes, prev = {}, None
-            for i in det_frames:
-                cand = free[i]
-                if not cand:
-                    continue
-                j = track_candidate(cand, prev)
-                if j is None:
-                    continue
-                boxes[i] = cand.pop(j)
-                prev = boxes[i]
-            if f == 0:
-                if len(boxes) < 0.6 * len(det_frames):
-                    raise NoFace("no clear face could be followed through most of the video")
-                keys = np.array(sorted(boxes))
-                if any(np.abs(keys - int(x)).min() > DET_EVERY for x in needed):
-                    raise NoFace("the main face was lost in part of the clips")
-            else:
-                if len(boxes) < SECOND_FACE_PRESENCE * len(det_frames):
-                    continue
-                size = np.median([_width(b) for b in boxes.values()])
-                if size < SECOND_FACE_SIZE * np.median([_width(b) for b in faces[0].values()]):
-                    continue
-                keys = np.array(sorted(boxes))
-                if any(np.abs(keys - int(x)).min() > DET_EVERY for x in needed):
-                    continue          # this person is missing in part of the clips the model reads
-            faces.append(boxes)
-        return faces
+        faces, chosen_layout, reason = select_face_tracks(
+            free, det_frames, needed, layout=layout, candidate_layout=candidate_layout,
+            det_every=DET_EVERY, max_faces=max_faces,
+            second_presence=SECOND_FACE_PRESENCE, second_size=SECOND_FACE_SIZE,
+        )
+        if not faces:
+            raise NoFace(reason or "no clear face could be followed through most of the video")
+        return (faces, chosen_layout) if return_layout else faces
 
     def landmarks(self, small, s, boxes, needed, progress=lambda step, frac: None):
         """2D-FAN on every LM_EVERY-th frame near a model frame (the +-6 smoothing window) and on every model frame;
@@ -306,9 +288,15 @@ class Analyzer:
             crop_lms.append(tl - [lx, uy])
         return np.array(Ms), np.array(offs), np.array(crop_lms)
 
-    def geometry(self, small, s, hw, needed, progress=lambda step, frac: None, max_faces=None):
+    def geometry(self, small, s, hw, needed, progress=lambda step, frac: None, max_faces=None,
+                 layout=None, candidate_layout=None, return_layout=False):
         """Faces -> per-face alignment for every model frame: [dict(M, off, crop_lm, roi)]."""
-        faces = self.find_faces(small, needed, progress, max_faces)
+        faces, chosen_layout = self.find_faces(
+            small, needed, progress, max_faces,
+            layout=layout, candidate_layout=candidate_layout, return_layout=True,
+        )
+        if chosen_layout is not None:
+            needed = np.unique(chosen_layout)
         h, w = hw
         out = []
         for k, boxes in enumerate(faces):
@@ -316,7 +304,7 @@ class Analyzer:
                                  lambda st, f: progress("landmarks", 0.3 + 0.7 * (k + f) / len(faces)))
             Ms, offs, clms = self._transforms(lms, needed, len(small))
             out.append(dict(M=Ms, off=offs, crop_lm=clms, roi=roi_for(Ms, offs, h, w)))
-        return out
+        return (out, chosen_layout) if return_layout else out
 
     @staticmethod
     def crops(path, fps_int, n_read, needed, geo, conds, vid="upload"):
@@ -396,10 +384,14 @@ class Analyzer:
         if not small:
             raise NoFace("the file could not be read as a video")
         n = len(small)
-        layout = clip_layout(fps_int, n, CLIPS, window_frames(fps_int))
+        win = window_frames(fps_int)
+        layout = clip_layout(fps_int, n, CLIPS, win)
+        dense = clip_layout(fps_int, n, max(CLIPS * 4, 32), win)
         needed = np.unique(layout)
         progress("face", 0.0)
-        geo = self.geometry(small, s, hw, needed, progress)
+        geo, layout = self.geometry(small, s, hw, needed, progress,
+                                    layout=layout, candidate_layout=dense, return_layout=True)
+        needed = np.unique(layout)
         del small
         marks["landmarks_done"] = round(time.time() - t0, 2)
         cond = {"blur": "GB_5", "compress": "VC_5"}.get(degrade or "", "clean")

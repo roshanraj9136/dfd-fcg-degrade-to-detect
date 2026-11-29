@@ -131,3 +131,140 @@ def track_candidate(candidates, previous):
                  for i in indices}
     nearest = min(indices, key=distances.get)
     return nearest if distances[nearest] <= width else None
+
+
+def _box_width(box):
+    return float(max(box[2] - box[0], box[3] - box[1]))
+
+
+def _extract_track(pool, det_frames):
+    boxes, prev = {}, None
+    for i in det_frames:
+        cand = pool.get(i)
+        if not cand:
+            continue
+        j = track_candidate(cand, prev)
+        if j is None:
+            continue
+        boxes[i] = cand.pop(j)
+        prev = boxes[i]
+    return boxes
+
+
+def _covers_frames(boxes, frames, det_every):
+    if not boxes:
+        return False
+    keys = np.asarray(sorted(boxes), dtype=int)
+    return not any(np.abs(keys - int(x)).min() > det_every for x in frames)
+
+
+def _valid_clips_for_track(boxes, candidate_layout, det_every, last_det):
+    """Clips whose frames stay inside one contiguous tracked segment (no scene-cut jump)."""
+    if not boxes:
+        return []
+    keys = sorted(int(k) for k in boxes)
+    runs, cur = [], [keys[0]]
+    for k in keys[1:]:
+        if k - cur[-1] <= 2 * det_every:
+            cur.append(k)
+        else:
+            runs.append(cur)
+            cur = [k]
+    runs.append(cur)
+    valid = []
+    for clip in candidate_layout:
+        c = np.asarray(clip, dtype=int)
+        for run in runs:
+            rk = np.asarray(run, dtype=int)
+            lo = run[0] - (det_every if run[0] == 0 else 0)
+            hi = run[-1] + (det_every if run[-1] >= last_det else 0)
+            if c[0] >= lo and c[-1] <= hi and all(np.abs(rk - int(x)).min() <= det_every for x in c):
+                valid.append(c)
+                break
+    return valid
+
+
+def select_face_tracks(free, det_frames, needed, layout=None, candidate_layout=None,
+                       det_every=12, max_faces=2, second_presence=0.8, second_size=0.5):
+    """Select tracked faces and (optionally) recover valid clips on edited/cut videos.
+
+    Preserves exact greedy tracking whenever the initial primary track covers `needed`.
+    Falls back to multi-track / partial-window recovery only when the greedy pass would fail.
+    Returns `(faces, chosen_layout, failure_reason)`; `faces` is empty on failure.
+    """
+    det_frames = [int(i) for i in det_frames]
+    needed_arr = np.asarray(needed, dtype=int)
+    if not det_frames:
+        return [], layout, "no clear face could be followed through most of the video"
+
+    # 1. Exact original greedy path: zero change on every video that already succeeded.
+    pool = {int(i): list(v) for i, v in free.items()}
+    first = _extract_track(pool, det_frames)
+    if len(first) >= 0.6 * len(det_frames) and _covers_frames(first, needed_arr, det_every):
+        faces = [first]
+        main_w = float(np.median([_box_width(b) for b in first.values()]))
+        for _ in range(max_faces - 1):
+            boxes = _extract_track(pool, det_frames)
+            if len(boxes) < second_presence * len(det_frames):
+                continue
+            if float(np.median([_box_width(b) for b in boxes.values()])) < second_size * main_w:
+                continue
+            if not _covers_frames(boxes, needed_arr, det_every):
+                continue
+            faces.append(boxes)
+        return faces, layout, None
+
+    # 2. Multi-track extraction across all detections (handles transient frame-0 distractors).
+    pool2 = {int(i): list(v) for i, v in free.items()}
+    tracks = []
+    while True:
+        boxes = _extract_track(pool2, det_frames)
+        if not boxes:
+            break
+        med_w = float(np.median([_box_width(b) for b in boxes.values()]))
+        tracks.append((boxes, med_w))
+
+    full_tracks = [(i, b, w) for i, (b, w) in enumerate(tracks)
+                   if len(b) >= 0.6 * len(det_frames) and _covers_frames(b, needed_arr, det_every)]
+    if full_tracks:
+        idx0, prim, main_w = max(full_tracks, key=lambda t: len(t[1]) * t[2])
+        faces = [prim]
+        for i, (b, w) in enumerate(tracks):
+            if len(faces) >= max_faces:
+                break
+            if i == idx0 or len(b) < second_presence * len(det_frames) or w < second_size * main_w:
+                continue
+            if _covers_frames(b, needed_arr, det_every):
+                faces.append(b)
+        return faces, layout, None
+
+    # 3. Partial-window clip recovery on edited/cut videos (requires >=35% presence and >=1 complete clip).
+    if candidate_layout is not None and layout is not None:
+        min_det = max(4, int(np.ceil(0.35 * len(det_frames))))
+        last_det = det_frames[-1]
+        scored = []
+        for i, (b, w) in enumerate(tracks):
+            if len(b) < min_det:
+                continue
+            valid = _valid_clips_for_track(b, candidate_layout, det_every, last_det)
+            if valid:
+                scored.append((len(valid), len(b) * w, i, b, w, valid))
+        if scored:
+            _, _, idx0, prim, main_w, valid = max(scored, key=lambda t: (t[0], t[1]))
+            pick = np.unique(np.linspace(0, len(valid) - 1, min(len(layout), len(valid))).round().astype(int))
+            chosen_layout = np.stack([valid[j] for j in pick])
+            chosen_needed = np.unique(chosen_layout)
+            faces = [prim]
+            for i, (b, w) in enumerate(tracks):
+                if len(faces) >= max_faces:
+                    break
+                if i == idx0 or len(b) < second_presence * len(prim) or w < second_size * main_w:
+                    continue
+                if _covers_frames(b, chosen_needed, det_every):
+                    faces.append(b)
+            return faces, chosen_layout, None
+
+    max_len = max((len(b) for b, _ in tracks), default=0)
+    reason = ("no clear face could be followed through most of the video"
+              if max_len < 0.6 * len(det_frames) else "the main face was lost in part of the clips")
+    return [], layout, reason
