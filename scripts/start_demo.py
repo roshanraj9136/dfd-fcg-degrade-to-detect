@@ -3,9 +3,12 @@
 Run with the project's DFD-FCG Python environment. See docs/DEMO.md.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import sys
+import urllib.error
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,6 +32,15 @@ def main():
     parser.add_argument("--online", action="store_true", help="Allow missing model downloads; offline by default")
     parser.add_argument("--check", action="store_true", help="Check files/dependencies without starting the server")
     args = parser.parse_args()
+    if not args.check:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{args.port}/", timeout=2) as response:
+                running = json.load(response)
+            if running.get("service") == "deepfake video checker":
+                print(f"Checker already running: http://127.0.0.1:{args.port}/demo/", flush=True)
+                return
+        except (OSError, ValueError):
+            pass
     upstream, checkpoint = Path(args.upstream).resolve(), Path(args.checkpoint).resolve()
     for path in [upstream / "src", upstream / "misc/20words_mean_face.npy", checkpoint,
                  ROOT / "web/checker/dist/index.html", ROOT / "service/app/fusion.json",
