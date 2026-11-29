@@ -7,8 +7,10 @@ Same preprocessing as the offline evaluation (service/ens/gend.py): the 150x150 
 resize to 224, the encoder's mean / std; video score = logit of the mean frame probability over FRAMES evenly spaced
 frames of the clips.
 """
+import gc
 import json
 import os
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +23,29 @@ from reliability import (InvalidScores, finite_array, logit, mean_probability,
 
 REPOS = {"clip": "yermandy/GenD_CLIP_L_14", "pe": "yermandy/GenD_PE_L"}
 NORM = {"clip": ((0.48145466, 0.4578275, 0.40821073), (0.26862954, 0.26130258, 0.27577711))}
+_SAFE_DTYPES = {"F16": "float16", "BF16": "bfloat16", "F32": "float32", "F64": "float64", "I64": "int64", "I32": "int32"}
+
+
+def _load_safetensors(path):
+    """Load safetensors via mmap, falling back to streamed tensor reads if Windows pagefile commit is tight."""
+    from safetensors.torch import load_file
+    try:
+        return load_file(path)
+    except OSError:
+        out = {}
+        with open(path, "rb") as fh:
+            (hlen,) = struct.unpack("<Q", fh.read(8))
+            header = json.loads(fh.read(hlen).decode("utf-8"))
+            base = 8 + hlen
+            for k, meta in header.items():
+                if k == "__metadata__":
+                    continue
+                s, e = meta["data_offsets"]
+                fh.seek(base + s)
+                dt = getattr(torch, _SAFE_DTYPES[meta["dtype"]])
+                buf = bytearray(fh.read(e - s))
+                out[k] = torch.frombuffer(buf, dtype=dt).reshape(meta["shape"]).clone()
+        return out
 
 
 class GenDNet(nn.Module):
@@ -74,18 +99,20 @@ class GenDMember:
 
     def __init__(self, cfg, device="cpu", here=Path(__file__).resolve().parent):
         from huggingface_hub import hf_hub_download
-        from safetensors.torch import load_file
         self.cfg, self.device, self.frames = cfg, device, int(cfg.get("frames", 24))
         if self.frames < 1:
             raise InvalidScores("GenD requires at least one sampled frame")
         kind = cfg.get("backbone", "clip")
         m = GenDNet(kind)
-        sd = load_file(hf_hub_download(REPOS[kind], "model.safetensors"))
+        sd = _load_safetensors(hf_hub_download(REPOS[kind], "model.safetensors"))
         if cfg.get("ln"):
             sd.update(torch.load(here / cfg["ln"], map_location="cpu"))
         m.load_gend(sd)
+        del sd
+        gc.collect()
         self.fp16 = device == "cuda"
         self.model = m.eval().to(device=device, dtype=torch.float16 if self.fp16 else torch.float32)
+        gc.collect()
         mean, std = NORM[kind]
         self.mean = torch.tensor(mean, device=device).view(1, 3, 1, 1)
         self.std = torch.tensor(std, device=device).view(1, 3, 1, 1)

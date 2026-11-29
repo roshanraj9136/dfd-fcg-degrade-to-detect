@@ -19,8 +19,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "service" / "app"), str(ROOT / "service" / "ens")]
 from reliability import (InvalidScores, finite_array, fusion_logit, logit, mean_probability,
-                         probability, readout_shift, sigmoid, track_candidate,
-                         validate_fusion, validate_readout)
+                         probability, readout_shift, select_face_tracks, sigmoid,
+                         track_candidate, validate_fusion, validate_readout)
 from selection import validate_split_rows, validation_score
 
 
@@ -102,6 +102,54 @@ class TrackingTests(unittest.TestCase):
     def test_invalid_and_missing_detections_are_skipped(self):
         self.assertIsNone(track_candidate([], None))
         self.assertIsNone(track_candidate([[0, 0, 0, 10], [0, 0, float("nan"), 20]], None))
+
+    def test_select_face_tracks_preserves_clean_greedy_path(self):
+        det_frames = list(range(0, 300, 12))
+        layout = np.stack([np.arange(0, 90, 10) + s for s in np.linspace(0, 204, 8).round().astype(int)])
+        needed = np.unique(layout)
+        free = {i: [[10.0, 10.0, 70.0, 70.0], [200.0, 10.0, 240.0, 50.0]] for i in det_frames}
+        faces, chosen, reason = select_face_tracks(free, det_frames, needed, layout=layout, candidate_layout=layout)
+        self.assertIsNone(reason)
+        self.assertEqual(len(faces), 2)
+        np.testing.assert_array_equal(chosen, layout)
+
+    def test_select_face_tracks_recovers_past_frame0_distractor_and_intro_gap(self):
+        # Mirrors Example_4: larger top-panel box at frame 0 disappears, while main speaker runs frames 120..288.
+        det_frames = list(range(0, 300, 12))
+        layout = np.stack([np.arange(0, 90, 10) + s for s in np.linspace(0, 204, 8).round().astype(int)])
+        dense = np.stack([np.arange(0, 90, 10) + s for s in np.linspace(0, 204, 32).round().astype(int)])
+        free = {i: [] for i in det_frames}
+        free[0] = [[210.0, 125.0, 280.0, 195.0], [220.0, 440.0, 274.0, 494.0]]
+        for i in range(120, 300, 12):
+            free[i] = [[220.0, 440.0, 274.0, 494.0]]
+        faces, chosen, reason = select_face_tracks(free, det_frames, np.unique(layout),
+                                                   layout=layout, candidate_layout=dense)
+        self.assertIsNone(reason)
+        self.assertEqual(len(faces), 1)
+        self.assertGreaterEqual(int(chosen.min()), 120)
+        self.assertEqual(len(chosen), 8)
+
+    def test_select_face_tracks_recovers_clips_before_scene_cut(self):
+        # Mirrors Example_7: continuous speaker in frames 0..192 followed by a b-roll cutaway in frames 204..264.
+        det_frames = list(range(0, 300, 12))
+        layout = np.stack([np.arange(0, 90, 10) + s for s in np.linspace(0, 204, 8).round().astype(int)])
+        dense = np.stack([np.arange(0, 90, 10) + s for s in np.linspace(0, 204, 32).round().astype(int)])
+        free = {i: ([[400.0, 80.0, 510.0, 190.0]] if i <= 192 else []) for i in det_frames}
+        faces, chosen, reason = select_face_tracks(free, det_frames, np.unique(layout),
+                                                   layout=layout, candidate_layout=dense)
+        self.assertIsNone(reason)
+        self.assertEqual(len(faces), 1)
+        self.assertLessEqual(int(chosen.max()), 192)
+        self.assertEqual(len(chosen), 8)
+
+    def test_select_face_tracks_rejects_sparse_detections_without_full_clip(self):
+        det_frames = list(range(0, 300, 12))
+        layout = np.stack([np.arange(0, 90, 10) + s for s in np.linspace(0, 204, 8).round().astype(int)])
+        free = {i: ([[10.0, 10.0, 60.0, 60.0]] if i in (0, 12) else []) for i in det_frames}
+        faces, _, reason = select_face_tracks(free, det_frames, np.unique(layout),
+                                              layout=layout, candidate_layout=layout)
+        self.assertEqual(faces, [])
+        self.assertIn("no clear face", reason)
 
 
 class LiveIntegrationTests(unittest.TestCase):
