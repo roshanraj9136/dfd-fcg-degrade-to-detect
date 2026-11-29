@@ -14,7 +14,14 @@ def main():
     base = args.url.rstrip("/")
     deadline = time.monotonic() + 300
     while True:
-        h = requests.get(base + "/api/health", timeout=15)
+        try:
+            h = requests.get(base + "/api/health", timeout=15)
+        except (requests.ConnectionError, requests.Timeout):
+            if time.monotonic() > deadline:
+                raise
+            print("Waiting for the local server...", flush=True)
+            time.sleep(5)
+            continue
         h.raise_for_status()
         state = h.json()
         if state["status"] == "ready":

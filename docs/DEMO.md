@@ -20,7 +20,9 @@ npm run build
 Then double-click `Start-Demo.cmd` in the repository. Keep its window open and
 visit **http://127.0.0.1:7860/demo/**. Wait for **Ready**. Sample buttons load the
 videos already on the laptop; inference uses the local GPU, with no HF quota.
-Close the command window to stop it. First-time model loading can take a minute.
+Close the command window to stop it. First-time model loading can take a few minutes.
+Face detection also uses the GPU on this laptop. If another GPU app leaves too
+little memory, start with `Start-Demo.cmd --face-device cpu` (slower face preparation).
 
 To check setup without launching:
 
