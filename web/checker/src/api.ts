@@ -7,22 +7,10 @@ export const SPACE_URL = `https://huggingface.co/spaces/${SPACE}`;
 // The local launcher serves this same UI at /demo/ and the API on the same origin.
 const LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname) && window.location.pathname.startsWith("/demo");
 
-export type Result = {
-  verdict: "REAL" | "FAKE";
-  p: number; p_original: number; p_strict: number; verdict_original: "REAL" | "FAKE";
-  quality_shift: number; spurious_logit: number[]; blur_response: number[]; heads: number[];
-  regions: Record<"eyes" | "nose" | "lips" | "skin", number>;
-  parts: Record<string, number>;
-  face_png: string; heat_png: string;
-  sure?: boolean; agreement?: number; margin?: number;
-  confidence?: number; p_dfd?: number; members?: Record<string, number> | null; detectors?: string[];
-  faces?: { p: number; p_original: number; p_strict: number; p_dfd?: number }[];
-  timeline?: { start: number; end: number; p: number; faces: number[] }[];
-  meta: {
-    fps: number; frames_used: number; clips: number; width: number; height: number; degrade: string; seconds: number;
-    device?: string; faces_checked?: number; face_shown?: number; mirrored?: boolean; seconds_covered?: number;
-  };
-};
+export type { Result } from "./result";
+import { parseResult } from "./result";
+import type { Result } from "./result";
+
 export type Health = { status: "ready" | "waking" | "error"; detail?: string; analysed_total?: number | null; error?: string };
 export type Progress = { phase: "upload" | "queue" | "run" | "step"; position?: number; step?: string; frac?: number };
 
@@ -77,7 +65,7 @@ export async function check(file: Blob, name: string, degrade: string, onProgres
     while (Date.now() < deadline) {
       const job = await localJson(`/api/jobs/${submitted.job}`);
       if (job.status === "error") throw new Error(String(job.error));
-      if (job.status === "done") return job.result as Result;
+      if (job.status === "done") return parseResult(job.result);
       if (job.status === "queued") onProgress({ phase: "queue", position: Number(job.ahead ?? 0) + 1 });
       else onProgress({ phase: "step", step: job.step === "model" ? "gpu" : String(job.step), frac: Number(job.progress) });
       await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -98,7 +86,7 @@ export async function check(file: Blob, name: string, degrade: string, onProgres
         else if (msg.position === 0) onProgress({ phase: "run" });
       }
     } else if (msg.type === "data") {
-      return (msg.data as unknown[])[0] as Result;
+      return parseResult((msg.data as unknown[])[0]);
     }
   }
   throw new Error("The check ended without a result. Please try again.");

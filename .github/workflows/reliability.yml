@@ -5,6 +5,22 @@ on:
 permissions:
   contents: read
 jobs:
+  checker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/checker/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: web/checker
+      - run: npm test
+        working-directory: web/checker
+      - run: npm run build
+        working-directory: web/checker
   viva-guide:
     runs-on: ubuntu-latest
     timeout-minutes: 5

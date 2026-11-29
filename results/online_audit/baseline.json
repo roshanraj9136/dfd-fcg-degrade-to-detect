@@ -1,0 +1,1034 @@
+{
+  "source_revision": "95cf60e5d60d49d32071422fcc97fc2a216e6c38",
+  "purpose": "diagnostic only; no threshold/model tuning",
+  "cases": [
+    {
+      "id": "dfe24_example_3",
+      "filename": "Example_3.mp4",
+      "label": "REAL",
+      "category": "non-AI overlays",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_3.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "b7f33eee0285c0b2cc0620417133ff222c1cac24d26c02ef38b023da2667095f",
+      "media": {
+        "fps": 30.0,
+        "frames": 1831,
+        "duration": 61.03333333333333,
+        "width": 576,
+        "height": 1024
+      },
+      "bytes": 1282073,
+      "result": {
+        "status": "done",
+        "correct": true,
+        "wall_seconds": 15.4,
+        "verdict": "REAL",
+        "p": 0.1255429574066903,
+        "p_original": 0.508615755086106,
+        "p_dfd": 0.39574937402053956,
+        "p_strict": 0.3201135964721418,
+        "confidence": 0.8744570425933097,
+        "members": {
+          "dfd": 0.39574937402053956,
+          "pe_ft": 0.2339961153415261,
+          "pe_ft_sc": 0.11767333923617246,
+          "pe": 0.9724530709699954,
+          "pe_sc": 0.8409961469818179
+        },
+        "detectors": [
+          "DFD-FCG",
+          "GenD-PE (retrained)",
+          "GenD-PE"
+        ],
+        "heads": [
+          0.12135672398725239,
+          -0.17999839880593343,
+          0.1637501007175128
+        ],
+        "blur_response": [
+          0.841352150192376,
+          0.39101043596275553,
+          0.7795384373245873
+        ],
+        "spurious_logit": [
+          0.579191894523076,
+          0.307991343057818,
+          0.5108737549237315
+        ],
+        "faces": [
+          {
+            "p": 0.1255429574066903,
+            "p_original": 0.508615755086106,
+            "p_strict": 0.3201135964721418,
+            "p_dfd": 0.39574937402053956,
+            "members": {
+              "dfd": 0.39574937402053956,
+              "pe_ft": 0.2339961153415261,
+              "pe_ft_sc": 0.11767333923617246,
+              "pe": 0.9724530709699954,
+              "pe_sc": 0.8409961469818179
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "start": 0.0,
+            "end": 2.97,
+            "p": 0.10798972236460214,
+            "faces": [
+              0.10798972236460214
+            ]
+          },
+          {
+            "start": 0.97,
+            "end": 3.93,
+            "p": 0.11550655325292677,
+            "faces": [
+              0.11550655325292677
+            ]
+          },
+          {
+            "start": 1.93,
+            "end": 4.9,
+            "p": 0.10494148598788212,
+            "faces": [
+              0.10494148598788212
+            ]
+          },
+          {
+            "start": 2.9,
+            "end": 5.87,
+            "p": 0.1269812486230048,
+            "faces": [
+              0.1269812486230048
+            ]
+          },
+          {
+            "start": 3.9,
+            "end": 6.87,
+            "p": 0.1501933663215472,
+            "faces": [
+              0.1501933663215472
+            ]
+          },
+          {
+            "start": 4.87,
+            "end": 7.83,
+            "p": 0.13933581390719765,
+            "faces": [
+              0.13933581390719765
+            ]
+          },
+          {
+            "start": 5.83,
+            "end": 8.8,
+            "p": 0.13007139590415065,
+            "faces": [
+              0.13007139590415065
+            ]
+          },
+          {
+            "start": 6.8,
+            "end": 9.77,
+            "p": 0.133578153154386,
+            "faces": [
+              0.133578153154386
+            ]
+          }
+        ],
+        "meta": {
+          "fps": 30,
+          "frames_used": 67,
+          "clips": 8,
+          "faces_checked": 1,
+          "face_shown": 1,
+          "mirrored": false,
+          "seconds_covered": 10.0,
+          "width": 576,
+          "height": 1024,
+          "degrade": "none",
+          "seconds": 14.5,
+          "timing": {
+            "read": 1.93,
+            "face": 1.93,
+            "landmarks": 5.03,
+            "landmarks_done": 7.63,
+            "crops_done": 8.67,
+            "model_seconds": 5.74
+          }
+        }
+      }
+    },
+    {
+      "id": "dfe24_example_4",
+      "filename": "Example_4.mp4",
+      "label": "REAL",
+      "category": "non-AI overlays",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_4.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "8009bd05952198ab8966c0639efa12a8b914ef60206ea84def212c11f05d7050",
+      "media": {
+        "fps": 30.0,
+        "frames": 810,
+        "duration": 27.0,
+        "width": 480,
+        "height": 854
+      },
+      "bytes": 1538854,
+      "result": {
+        "status": "error",
+        "error": "no clear face could be followed through most of the video",
+        "wall_seconds": 3.1
+      }
+    },
+    {
+      "id": "dfe24_example_5",
+      "filename": "Example_5.mp4",
+      "label": "FAKE",
+      "category": "synthetic lip motion",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_5.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "f26ed94548235069fd5ea53f789539713fc94f4c8ddeeea69fb99621af25b1c6",
+      "media": {
+        "fps": 30.0,
+        "frames": 265,
+        "duration": 8.833333333333334,
+        "width": 360,
+        "height": 414
+      },
+      "bytes": 194139,
+      "result": {
+        "status": "done",
+        "correct": true,
+        "wall_seconds": 22.4,
+        "verdict": "FAKE",
+        "p": 0.7388142847808806,
+        "p_original": 0.3770829201645875,
+        "p_dfd": 0.3503549567052349,
+        "p_strict": 0.2639251109248493,
+        "confidence": 0.7388142847808806,
+        "members": {
+          "dfd": 0.3503549567052349,
+          "pe_ft": 0.7356876571829042,
+          "pe_ft_sc": 0.5728914494424561,
+          "pe": 0.9336698566243545,
+          "pe_sc": 0.8866576076697981
+        },
+        "detectors": [
+          "DFD-FCG",
+          "GenD-PE (retrained)",
+          "GenD-PE"
+        ],
+        "heads": [
+          -0.061585670769913656,
+          -1.1239372086419765,
+          -0.4076532239437433
+        ],
+        "blur_response": [
+          0.4956330711268666,
+          1.0235447259711237,
+          1.0827817090781255
+        ],
+        "spurious_logit": [
+          0.2965348033078601,
+          -0.02804703384380432,
+          0.04981109788798658
+        ],
+        "faces": [
+          {
+            "p": 0.7388142847808806,
+            "p_original": 0.3770829201645875,
+            "p_strict": 0.2639251109248493,
+            "p_dfd": 0.3503549567052349,
+            "members": {
+              "dfd": 0.3503549567052349,
+              "pe_ft": 0.7356876571829042,
+              "pe_ft_sc": 0.5728914494424561,
+              "pe": 0.9336698566243545,
+              "pe_sc": 0.8866576076697981
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "start": 0.0,
+            "end": 2.97,
+            "p": 0.7571404419438585,
+            "faces": [
+              0.7571404419438585
+            ]
+          },
+          {
+            "start": 0.8,
+            "end": 3.77,
+            "p": 0.7205332695655409,
+            "faces": [
+              0.7205332695655409
+            ]
+          },
+          {
+            "start": 1.6,
+            "end": 4.57,
+            "p": 0.7124338164042793,
+            "faces": [
+              0.7124338164042793
+            ]
+          },
+          {
+            "start": 2.4,
+            "end": 5.37,
+            "p": 0.7644105112092331,
+            "faces": [
+              0.7644105112092331
+            ]
+          },
+          {
+            "start": 3.23,
+            "end": 6.2,
+            "p": 0.7426212118639428,
+            "faces": [
+              0.7426212118639428
+            ]
+          },
+          {
+            "start": 4.03,
+            "end": 7.0,
+            "p": 0.7483207150666917,
+            "faces": [
+              0.7483207150666917
+            ]
+          },
+          {
+            "start": 4.83,
+            "end": 7.8,
+            "p": 0.7345140039622462,
+            "faces": [
+              0.7345140039622462
+            ]
+          },
+          {
+            "start": 5.63,
+            "end": 8.6,
+            "p": 0.7259262370988514,
+            "faces": [
+              0.7259262370988514
+            ]
+          }
+        ],
+        "meta": {
+          "fps": 30,
+          "frames_used": 78,
+          "clips": 8,
+          "faces_checked": 1,
+          "face_shown": 1,
+          "mirrored": false,
+          "seconds_covered": 8.8,
+          "width": 360,
+          "height": 414,
+          "degrade": "none",
+          "seconds": 21.5,
+          "timing": {
+            "read": 0.3,
+            "face": 0.3,
+            "landmarks": 2.07,
+            "landmarks_done": 5.31,
+            "crops_done": 5.59,
+            "model_seconds": 15.85
+          }
+        }
+      }
+    },
+    {
+      "id": "dfe24_example_6",
+      "filename": "Example_6.mp4",
+      "label": "REAL",
+      "category": "dubbed real video",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_6.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "60ee56637de1d860c79eb98bb0b58d7ec3513a7095217db65e8def7a75c81425",
+      "media": {
+        "fps": 29.97002997002997,
+        "frames": 1200,
+        "duration": 40.04,
+        "width": 1280,
+        "height": 720
+      },
+      "bytes": 2520405,
+      "result": {
+        "status": "done",
+        "correct": true,
+        "wall_seconds": 108.9,
+        "verdict": "REAL",
+        "p": 0.49568212488505325,
+        "p_original": 0.6433604431401372,
+        "p_dfd": 0.6104532650848755,
+        "p_strict": 0.5513996666792347,
+        "confidence": 0.5043178751149467,
+        "members": {
+          "dfd": 0.6104532650848755,
+          "pe_ft": 0.2348890829677045,
+          "pe_ft_sc": 0.21635581232763998,
+          "pe": 0.8821320040538041,
+          "pe_sc": 0.7562758734988707
+        },
+        "detectors": [
+          "DFD-FCG",
+          "GenD-PE (retrained)",
+          "GenD-PE"
+        ],
+        "heads": [
+          0.5921761199256348,
+          0.32512568607364306,
+          0.9009705777527477
+        ],
+        "blur_response": [
+          0.48784626971562073,
+          0.44455906435501974,
+          0.5460785017153714
+        ],
+        "spurious_logit": [
+          0.2685235830101773,
+          0.020169609773265717,
+          0.148628909592738
+        ],
+        "faces": [
+          {
+            "p": 0.4751325485830177,
+            "p_original": 0.4483390232853455,
+            "p_strict": 0.3945650579092576,
+            "p_dfd": 0.4175901739301711,
+            "members": {
+              "dfd": 0.41759017393017106,
+              "pe_ft": 0.32068642122698915,
+              "pe_ft_sc": 0.24010984650828385,
+              "pe": 0.5976283186162737,
+              "pe_sc": 0.3232983757613456
+            }
+          },
+          {
+            "p": 0.49568212488505325,
+            "p_original": 0.6433604431401372,
+            "p_strict": 0.5513996666792347,
+            "p_dfd": 0.6104532650848755,
+            "members": {
+              "dfd": 0.6104532650848755,
+              "pe_ft": 0.2348890829677045,
+              "pe_ft_sc": 0.21635581232763998,
+              "pe": 0.8821320040538041,
+              "pe_sc": 0.7562758734988707
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "start": 0.0,
+            "end": 2.97,
+            "p": 0.4765655188488749,
+            "faces": [
+              0.5213949619716391,
+              0.4765655188488749
+            ]
+          },
+          {
+            "start": 0.97,
+            "end": 3.93,
+            "p": 0.5185020695734133,
+            "faces": [
+              0.44916285520316007,
+              0.5185020695734133
+            ]
+          },
+          {
+            "start": 1.93,
+            "end": 4.9,
+            "p": 0.4320438595590475,
+            "faces": [
+              0.43058105721298967,
+              0.4320438595590475
+            ]
+          },
+          {
+            "start": 2.9,
+            "end": 5.87,
+            "p": 0.4635191648343315,
+            "faces": [
+              0.5334636188004737,
+              0.4635191648343315
+            ]
+          },
+          {
+            "start": 3.9,
+            "end": 6.87,
+            "p": 0.48209261071661097,
+            "faces": [
+              0.42641917535387647,
+              0.48209261071661097
+            ]
+          },
+          {
+            "start": 4.87,
+            "end": 7.83,
+            "p": 0.5181584200848974,
+            "faces": [
+              0.4262360784495407,
+              0.5181584200848974
+            ]
+          },
+          {
+            "start": 5.83,
+            "end": 8.8,
+            "p": 0.5758252227798579,
+            "faces": [
+              0.4350371110824971,
+              0.5758252227798579
+            ]
+          },
+          {
+            "start": 6.8,
+            "end": 9.77,
+            "p": 0.5046252490751119,
+            "faces": [
+              0.5732497570046049,
+              0.5046252490751119
+            ]
+          }
+        ],
+        "meta": {
+          "fps": 30,
+          "frames_used": 67,
+          "clips": 8,
+          "faces_checked": 2,
+          "face_shown": 2,
+          "mirrored": false,
+          "seconds_covered": 10.0,
+          "width": 1280,
+          "height": 720,
+          "degrade": "none",
+          "seconds": 108.5,
+          "timing": {
+            "read": 2.4,
+            "face": 2.4,
+            "landmarks": 6.33,
+            "landmarks_done": 13.86,
+            "crops_done": 15.17,
+            "model_seconds": 93.28
+          }
+        }
+      }
+    },
+    {
+      "id": "dfe24_example_7",
+      "filename": "Example_7.mp4",
+      "label": "REAL",
+      "category": "edited montage of real clips",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_7.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "7ec725eb4372458f147c25598fb1880ed72f22337c6c544b361af7963b5c3494",
+      "media": {
+        "fps": 29.6986671817655,
+        "frames": 2050,
+        "duration": 69.02666666666667,
+        "width": 744,
+        "height": 410
+      },
+      "bytes": 3483527,
+      "result": {
+        "status": "error",
+        "error": "the main face was lost in part of the clips",
+        "wall_seconds": 4.1
+      }
+    },
+    {
+      "id": "dfe24_example_8",
+      "filename": "Example_8.mp4",
+      "label": null,
+      "category": "filters; unknown visual label",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_8.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "2b064642f398eb73ae8e2e42563d1618bc41ecbb4b0548b414c40df6db277427",
+      "media": {
+        "fps": 30.0,
+        "frames": 241,
+        "duration": 8.033333333333333,
+        "width": 576,
+        "height": 900
+      },
+      "bytes": 242552,
+      "result": {
+        "status": "done",
+        "correct": null,
+        "wall_seconds": 128.5,
+        "verdict": "FAKE",
+        "p": 0.9119046803650646,
+        "p_original": 0.6234442419061254,
+        "p_dfd": 0.5791373606729172,
+        "p_strict": 0.5221056842942415,
+        "confidence": 0.9119046803650646,
+        "members": {
+          "dfd": 0.5791373606729172,
+          "pe_ft": 0.7871400363577926,
+          "pe_ft_sc": 0.6517518341968435,
+          "pe": 0.9785511540095769,
+          "pe_sc": 0.9452884242500564
+        },
+        "detectors": [
+          "DFD-FCG",
+          "GenD-PE (retrained)",
+          "GenD-PE"
+        ],
+        "heads": [
+          0.14095652345013668,
+          0.5399447670574707,
+          0.949111845692857
+        ],
+        "blur_response": [
+          0.7294638601348226,
+          0.20506572343264523,
+          0.5529506976477236
+        ],
+        "spurious_logit": [
+          0.3037076072124915,
+          0.10555952515961387,
+          0.17039891493801054
+        ],
+        "faces": [
+          {
+            "p": 0.7294885154815982,
+            "p_original": 0.6560001679562484,
+            "p_strict": 0.6025811886682354,
+            "p_dfd": 0.6411661655339431,
+            "members": {
+              "dfd": 0.6411661655339431,
+              "pe_ft": 0.4338860802375879,
+              "pe_ft_sc": 0.3385376146445759,
+              "pe": 0.9747197535907974,
+              "pe_sc": 0.8640935783619567
+            }
+          },
+          {
+            "p": 0.9119046803650646,
+            "p_original": 0.6234442419061254,
+            "p_strict": 0.5221056842942415,
+            "p_dfd": 0.5791373606729172,
+            "members": {
+              "dfd": 0.5791373606729172,
+              "pe_ft": 0.7871400363577926,
+              "pe_ft_sc": 0.6517518341968435,
+              "pe": 0.9785511540095769,
+              "pe_sc": 0.9452884242500564
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "start": 0.0,
+            "end": 2.97,
+            "p": 0.8942120237712908,
+            "faces": [
+              0.6753321487494621,
+              0.8942120237712908
+            ]
+          },
+          {
+            "start": 0.7,
+            "end": 3.67,
+            "p": 0.8906909079397551,
+            "faces": [
+              0.6833280610609281,
+              0.8906909079397551
+            ]
+          },
+          {
+            "start": 1.37,
+            "end": 4.33,
+            "p": 0.8869147267832351,
+            "faces": [
+              0.7343641554405698,
+              0.8869147267832351
+            ]
+          },
+          {
+            "start": 2.07,
+            "end": 5.03,
+            "p": 0.9191030646751807,
+            "faces": [
+              0.724767395820743,
+              0.9191030646751807
+            ]
+          },
+          {
+            "start": 2.77,
+            "end": 5.73,
+            "p": 0.9209579894742388,
+            "faces": [
+              0.7803404230949621,
+              0.9209579894742388
+            ]
+          },
+          {
+            "start": 3.47,
+            "end": 6.43,
+            "p": 0.8947819921083541,
+            "faces": [
+              0.7367973627989011,
+              0.8947819921083541
+            ]
+          },
+          {
+            "start": 4.13,
+            "end": 7.1,
+            "p": 0.9202411933769422,
+            "faces": [
+              0.6839777455165976,
+              0.9202411933769422
+            ]
+          },
+          {
+            "start": 4.83,
+            "end": 7.8,
+            "p": 0.9526564856938698,
+            "faces": [
+              0.8094103088930817,
+              0.9526564856938698
+            ]
+          }
+        ],
+        "meta": {
+          "fps": 30,
+          "frames_used": 66,
+          "clips": 8,
+          "faces_checked": 2,
+          "face_shown": 2,
+          "mirrored": false,
+          "seconds_covered": 8.0,
+          "width": 576,
+          "height": 900,
+          "degrade": "none",
+          "seconds": 128.2,
+          "timing": {
+            "read": 1.05,
+            "face": 1.05,
+            "landmarks": 4.7,
+            "landmarks_done": 24.27,
+            "crops_done": 24.96,
+            "model_seconds": 103.15
+          }
+        }
+      }
+    },
+    {
+      "id": "dfe24_example_9",
+      "filename": "Example_9.mp4",
+      "label": "REAL",
+      "category": "human lip sync/parody",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_9.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "1e84225ec3c262c302b5d0bb1e3e7f7bc74c311dabfe38252dac8c0f48086003",
+      "media": {
+        "fps": 30.0,
+        "frames": 220,
+        "duration": 7.333333333333333,
+        "width": 576,
+        "height": 1024
+      },
+      "bytes": 422004,
+      "result": {
+        "status": "done",
+        "correct": false,
+        "wall_seconds": 166.2,
+        "verdict": "FAKE",
+        "p": 0.6730507071918443,
+        "p_original": 0.5313968684516808,
+        "p_dfd": 0.4878870811832979,
+        "p_strict": 0.46627079665480436,
+        "confidence": 0.6730507071918443,
+        "members": {
+          "dfd": 0.4878870811832979,
+          "pe_ft": 0.5137226365244967,
+          "pe_ft_sc": 0.4545167220697497,
+          "pe": 0.9835165669108926,
+          "pe_sc": 0.9492155207933036
+        },
+        "detectors": [
+          "DFD-FCG",
+          "GenD-PE (retrained)",
+          "GenD-PE"
+        ],
+        "heads": [
+          0.3392116475882235,
+          -0.028990773337013595,
+          0.07804264037844734
+        ],
+        "blur_response": [
+          0.427869944515651,
+          0.1296174722897273,
+          -0.04051166171369868
+        ],
+        "spurious_logit": [
+          0.2471406320567841,
+          0.11579089645293754,
+          0.18358294545964396
+        ],
+        "faces": [
+          {
+            "p": 0.6730507071918443,
+            "p_original": 0.5313968684516808,
+            "p_strict": 0.46627079665480436,
+            "p_dfd": 0.4878870811832979,
+            "members": {
+              "dfd": 0.4878870811832979,
+              "pe_ft": 0.5137226365244967,
+              "pe_ft_sc": 0.4545167220697497,
+              "pe": 0.9835165669108926,
+              "pe_sc": 0.9492155207933036
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "start": 0.0,
+            "end": 2.97,
+            "p": 0.7281529256133761,
+            "faces": [
+              0.7281529256133761
+            ]
+          },
+          {
+            "start": 0.6,
+            "end": 3.57,
+            "p": 0.6931177825889285,
+            "faces": [
+              0.6931177825889285
+            ]
+          },
+          {
+            "start": 1.17,
+            "end": 4.13,
+            "p": 0.6835487130294912,
+            "faces": [
+              0.6835487130294912
+            ]
+          },
+          {
+            "start": 1.77,
+            "end": 4.73,
+            "p": 0.7475701455177683,
+            "faces": [
+              0.7475701455177683
+            ]
+          },
+          {
+            "start": 2.37,
+            "end": 5.33,
+            "p": 0.7487181647193907,
+            "faces": [
+              0.7487181647193907
+            ]
+          },
+          {
+            "start": 2.97,
+            "end": 5.93,
+            "p": 0.6434486462489752,
+            "faces": [
+              0.6434486462489752
+            ]
+          },
+          {
+            "start": 3.53,
+            "end": 6.5,
+            "p": 0.5582954826285788,
+            "faces": [
+              0.5582954826285788
+            ]
+          },
+          {
+            "start": 4.13,
+            "end": 7.1,
+            "p": 0.5452152035235892,
+            "faces": [
+              0.5452152035235892
+            ]
+          }
+        ],
+        "meta": {
+          "fps": 30,
+          "frames_used": 78,
+          "clips": 8,
+          "faces_checked": 1,
+          "face_shown": 1,
+          "mirrored": false,
+          "seconds_covered": 7.3,
+          "width": 576,
+          "height": 1024,
+          "degrade": "none",
+          "seconds": 165.8,
+          "timing": {
+            "read": 1.09,
+            "face": 1.09,
+            "landmarks": 9.82,
+            "landmarks_done": 47.85,
+            "crops_done": 48.52,
+            "model_seconds": 117.23
+          }
+        }
+      }
+    },
+    {
+      "id": "dfe24_example_10",
+      "filename": "Example_10.mp4",
+      "label": "REAL",
+      "category": "talking head pasted on background",
+      "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_10.mp4",
+      "label_source": "https://arxiv.org/html/2503.02857v5#A2",
+      "sha256": "6f990fa32fd90a3a52a559a23bbde8073866301c274a0875a84ee7b52e4b0774",
+      "media": {
+        "fps": 30.0,
+        "frames": 1256,
+        "duration": 41.86666666666667,
+        "width": 576,
+        "height": 1024
+      },
+      "bytes": 881978,
+      "result": {
+        "status": "done",
+        "correct": true,
+        "wall_seconds": 129.5,
+        "verdict": "REAL",
+        "p": 0.4709644112437642,
+        "p_original": 0.6534623813331436,
+        "p_dfd": 0.6358906316927554,
+        "p_strict": 0.5652217789896048,
+        "confidence": 0.5290355887562358,
+        "members": {
+          "dfd": 0.6358906316927554,
+          "pe_ft": 0.42224628638151734,
+          "pe_ft_sc": 0.2874984807384445,
+          "pe": 0.998026428506697,
+          "pe_sc": 0.9913505670917823
+        },
+        "detectors": [
+          "DFD-FCG",
+          "GenD-PE (retrained)",
+          "GenD-PE"
+        ],
+        "heads": [
+          0.4204145708886493,
+          0.6315094106376685,
+          0.9328497330854559
+        ],
+        "blur_response": [
+          0.055520899078915296,
+          1.1057550620188643,
+          0.6808579128468786
+        ],
+        "spurious_logit": [
+          0.06628212374025828,
+          0.082755939992477,
+          0.09079665244339243
+        ],
+        "faces": [
+          {
+            "p": 0.4709644112437642,
+            "p_original": 0.6534623813331436,
+            "p_strict": 0.5652217789896048,
+            "p_dfd": 0.6358906316927554,
+            "members": {
+              "dfd": 0.6358906316927554,
+              "pe_ft": 0.42224628638151734,
+              "pe_ft_sc": 0.2874984807384445,
+              "pe": 0.998026428506697,
+              "pe_sc": 0.9913505670917823
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "start": 0.0,
+            "end": 2.97,
+            "p": 0.42238951496494026,
+            "faces": [
+              0.42238951496494026
+            ]
+          },
+          {
+            "start": 0.97,
+            "end": 3.93,
+            "p": 0.5213986706154692,
+            "faces": [
+              0.5213986706154692
+            ]
+          },
+          {
+            "start": 1.93,
+            "end": 4.9,
+            "p": 0.552320694707722,
+            "faces": [
+              0.552320694707722
+            ]
+          },
+          {
+            "start": 2.9,
+            "end": 5.87,
+            "p": 0.4479936211902303,
+            "faces": [
+              0.4479936211902303
+            ]
+          },
+          {
+            "start": 3.9,
+            "end": 6.87,
+            "p": 0.5840577500701957,
+            "faces": [
+              0.5840577500701957
+            ]
+          },
+          {
+            "start": 4.87,
+            "end": 7.83,
+            "p": 0.4548599572158083,
+            "faces": [
+              0.4548599572158083
+            ]
+          },
+          {
+            "start": 5.83,
+            "end": 8.8,
+            "p": 0.39169785685612535,
+            "faces": [
+              0.39169785685612535
+            ]
+          },
+          {
+            "start": 6.8,
+            "end": 9.77,
+            "p": 0.41493948400749364,
+            "faces": [
+              0.41493948400749364
+            ]
+          }
+        ],
+        "meta": {
+          "fps": 30,
+          "frames_used": 67,
+          "clips": 8,
+          "faces_checked": 1,
+          "face_shown": 1,
+          "mirrored": false,
+          "seconds_covered": 10.0,
+          "width": 576,
+          "height": 1024,
+          "degrade": "none",
+          "seconds": 71.7,
+          "timing": {
+            "read": 1.46,
+            "face": 1.46,
+            "landmarks": 14.96,
+            "landmarks_done": 26.63,
+            "crops_done": 27.57,
+            "model_seconds": 44.06
+          }
+        }
+      }
+    }
+  ]
+}
