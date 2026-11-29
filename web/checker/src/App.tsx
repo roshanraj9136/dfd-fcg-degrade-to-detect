@@ -376,6 +376,13 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
               )}
             </div>
             {band && <p className="mt-2 text-xs text-slate-600">In our tests, answers this confident were right {pct(band.acc ?? 0)} of the time.</p>}
+            {conf < 0.65 && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Close decision: the score is near the REAL/FAKE boundary. Check the original source before relying on this prediction.
+            </p>}
+            <p className="mt-3 text-xs text-slate-600">
+              Checked {r.meta.clips} face clips{r.meta.seconds_covered != null ? ` from the first ${r.meta.seconds_covered} seconds` : ""}.
+              {" "}Audio and the truth of what is said are outside this check.
+            </p>
           </div>
           {preview && <video src={preview} className="hidden h-28 rounded-2xl shadow-sm md:block" muted autoPlay loop playsInline />}
         </div>
