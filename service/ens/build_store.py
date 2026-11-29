@@ -3,7 +3,7 @@ uint8 memory-mapped array, so training reads single frames at random without ope
 
 DFDC is left out (its parts can share actors with the reported DFDC test part), as in service/train/train.py.
     python service/ens/build_store.py <out dir>
-Output: frames.u8 (N_videos, 40, 150, 150, 3), index.csv (row, vid, set, source, method, label, n_frames)
+Output: frames.npy (N_videos, 40, 150, 150, 3), index.csv (row, vid, set, source, method, label, n_frames)
 """
 import csv
 import os
@@ -13,8 +13,10 @@ from pathlib import Path
 import numpy as np
 
 OUT = Path(sys.argv[1])
+if (OUT / "frames.npy").exists() or (OUT / "index.csv").exists():
+    raise FileExistsError("Frame store already exists. Choose a new output directory to preserve the previous run.")
 OUT.mkdir(parents=True, exist_ok=True)
-CROPS = Path(r"D:\dfd-data\crops")
+CROPS = Path(os.environ.get("STORE_CROPS", r"D:\dfd-data\crops"))
 SETS = [Path(p) for p in os.environ.get("STORE_SETS", r"D:\dfd-data\new\sets.csv;D:\dfd-data\new\sets_gated.csv").split(";")]
 F = 40
 

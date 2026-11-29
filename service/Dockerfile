@@ -13,7 +13,10 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && pip uninstall -y opencv-python 2>/dev/null; pip install --no-cache-dir --force-reinstall --no-deps opencv-python-headless
 
 # upstream model code (the released checkpoint itself is downloaded at startup from a private repo)
-RUN git clone --depth 1 https://github.com/aiiu-lab/DFD-FCG /opt/DFD-FCG && rm -rf /opt/DFD-FCG/.git
+RUN git init /opt/DFD-FCG && cd /opt/DFD-FCG \
+    && git remote add origin https://github.com/aiiu-lab/DFD-FCG \
+    && git fetch --depth 1 origin 3c0b8408ea5027b2b642d8d17ea13b8aa43e02b4 \
+    && git checkout FETCH_HEAD && rm -rf .git
 
 COPY --chown=user qa ./qa
 COPY --chown=user app ./app

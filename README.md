@@ -1,5 +1,7 @@
 # Fake, or just compressed? Self-calibrating DFD-FCG
 
+**Presentation:** [live + laptop demo](docs/DEMO.md) · [training code, recovered run and custom videos](docs/TRAINING.md).
+
 An extension of **DFD-FCG** (Han, Huang, Hua, Chen, *CVPR 2025*), the video deepfake detector built on a
 frozen CLIP ViT-L/14. B.Tech project by Roshan Raj, building on our earlier exact-attribution study
 ([dfd-fcg-explainability](https://github.com/roshanraj9136/dfd-fcg-explainability)).

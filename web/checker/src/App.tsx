@@ -13,7 +13,7 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 // optional quality test: one short line each
 const OPTIONS = [
   { id: "none", title: "As uploaded", hint: "Checks your video exactly as it is. Best for a normal check." },
-  { id: "blur", title: "Add blur", hint: "Blurs the video first, like an out-of-focus phone clip, to show the checker still works." },
+  { id: "blur", title: "Add blur", hint: "Blurs the video first, like an out-of-focus phone clip, to test how the prediction changes." },
   { id: "compress", title: "Add compression", hint: "Squeezes the video into a tiny, blocky file first, like a clip forwarded many times." },
 ] as const;
 
@@ -110,7 +110,7 @@ export default function App() {
           setStage("working");
           setAhead(0);
           if (p.step === "face") { setStep("face"); if (p.frac != null) setProg(Math.min(p.frac, 0.97)); }
-          if (p.step === "gpu" || p.step === "cpu") { setCpu(p.step === "cpu"); setRunStart(Date.now()); }
+          if (p.step === "gpu" || p.step === "cpu") { setCpu(p.step === "cpu"); setRunStart((start) => start || Date.now()); }
           if (p.step === "quality") { setRunStart(0); setStep("model"); setProg(0.96); }
         }
       });
@@ -159,7 +159,7 @@ export default function App() {
       </a>
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-5">
-          <a href="/" className="flex min-w-0 items-center gap-2.5">
+          <a href={window.location.pathname.startsWith("/demo") ? "/demo/" : "/"} className="flex min-w-0 items-center gap-2.5">
             <Logo className="h-8 w-8 shrink-0" />
             <span className="truncate text-base font-bold text-slate-900 sm:text-lg">Deepfake Checker</span>
           </a>
@@ -366,7 +366,7 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
           <div className="flex-1">
             <div className="label">Result</div>
             <h2 className={`text-5xl font-black tracking-tight ${fake ? "text-fake" : "text-real"}`}>{fake ? "FAKE" : "REAL"}</h2>
-            <p className="mt-1 text-lg font-semibold text-slate-800">{fake ? "This video is a deepfake." : "This video is authentic."}</p>
+            <p className="mt-1 text-lg font-semibold text-slate-800">{fake ? "The model predicts a manipulated face." : "The model predicts an authentic face."}</p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-800">{Math.round(conf * 100)}% confidence</span>
               {r.meta.degrade !== "none" && (
@@ -387,11 +387,12 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
           <div>
             <div className="grid grid-cols-2 gap-2">
               <img src={r.face_png} alt="the face that was checked" className="w-full rounded-2xl" />
-              <img src={r.heat_png} alt="where the detector looked" className="w-full rounded-2xl" />
+              <img src={r.heat_png} alt="DFD-FCG spatial evidence: red toward fake, green toward real" className="w-full rounded-2xl" />
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              Right: <span className="font-semibold text-fake">red</span> points to fake, <span className="font-semibold text-real">green</span> to real.
+              DFD-FCG spatial evidence: <span className="font-semibold text-fake">red</span> points to fake, <span className="font-semibold text-real">green</span> to real.
               {where && <> Clearest sign around <b className="text-slate-700">{where}</b>.</>}
+              {" "}This map explains one model head, not the entire combined answer.
             </p>
           </div>
           <div className="space-y-3">
@@ -410,6 +411,24 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
             <p className="text-xs text-slate-500">Bars to the left point to real, to the right to fake. Each detector is corrected for blur and compression.</p>
           </div>
         </div>
+
+        <details className="group mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-800">
+            Our contribution: quality self-calibration <Plus />
+          </summary>
+          <p className="mt-3 text-sm text-slate-600">
+            Blur and compression can change a detector's score even when a video's authenticity stays the same.
+            Our read-out uses DFD-FCG's own features to estimate and subtract that quality-related shift.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3 text-center">
+            <div className="rounded-xl bg-white p-3"><div className="text-xs text-slate-500">Released DFD-FCG</div>
+              <div className="font-bold text-slate-900">{pct(r.p_original)} fake score</div></div>
+            <div className="rounded-xl bg-white p-3"><div className="text-xs text-slate-500">With our self-calibration</div>
+              <div className="font-bold text-slate-900">{pct(r.p_dfd ?? r.p)} fake score</div></div>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">The final answer also combines the two GenD-PE networks.
+            Calibration reduces some quality-related errors; it does not guarantee a correct result on every video.</p>
+        </details>
 
         {r.timeline && r.timeline.length > 0 && (
           <details className="group mt-6 rounded-2xl bg-slate-50 px-4 py-3">
@@ -512,7 +531,7 @@ function Accuracy() {
 
 const FAQ: [string, string][] = [
   ["Is the answer proof?", "It is a strong, tested signal from three AI detectors, but not legal proof. Never use it alone to accuse someone."],
-  ["What does the confidence mean?", `How strongly the detectors agree. In our tests, answers with 80% confidence or more were right ${pct(ACC.bands?.find((b) => b.lo >= 0.8)?.acc ?? 0)} of the time.`],
+  ["What does the confidence mean?", `It is the combined model's score for its chosen answer, not a vote count or a guarantee. In our held-out tests, answers with 80% confidence or more were right ${pct(ACC.bands?.find((b) => b.lo >= 0.8)?.acc ?? 0)} of the time.`],
   ["Which videos work best?", "At least 4 seconds, one or two clear faces looking roughly at the camera, in good light. The first 10 seconds are checked."],
   ["What can it detect?", "Face swaps, changed expressions, animated talking heads and fully AI-generated faces. It can miss brand-new generators, lip-sync-only fakes and faces that are turned away or covered."],
   ["What happens to my video?", "It is used for this one check and deleted right after. We keep only anonymous numbers, never the video or a picture of the face."],
