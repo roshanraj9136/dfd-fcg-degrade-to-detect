@@ -26,8 +26,8 @@ import torch  # noqa: E402
 from pipeline import Analyzer, NoFace, _warm_numba, clip_layout, usable_cpus, window_frames  # noqa: E402
 
 DEV, OUT, SETS = sys.argv[1], Path(sys.argv[2]), sys.argv[3:]
-VIDEOS = Path(r"D:\dfd-data\new\videos")
-LOGS = [Path(p) for p in os.environ.get("PREP_LOGS", r"D:\dfd-data\make_sets.log;D:\dfd-data\make_sets_gated.log").split(";")]
+VIDEOS = Path(os.environ.get("PREP_VIDEOS", r"D:\dfd-data\new\videos"))
+LOGS = [Path(p) for p in os.environ.get("PREP_LOGS", r"D:\dfd-data\make_sets.log;D:\dfd-data\make_sets_gated.log").split(";") if p]
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -128,6 +128,9 @@ def main():
                   f"({(time.time() - t0) / 60:.0f} min)", flush=True)
         finished = all(p.exists() and "download finished" in p.read_text(errors="ignore") for p in LOGS)
         if waiting == 0:
+            break
+        if os.environ.get("PREP_ONCE") == "1":
+            print(f"{DEV}: {waiting} missing videos; PREP_ONCE=1, stopping", flush=True)
             break
         if finished and not any((VIDEOS / r["source"] / r["path"]).exists() for r in rows
                                 if not (OUT / safe(r["vid"])).with_suffix(".npz").exists()

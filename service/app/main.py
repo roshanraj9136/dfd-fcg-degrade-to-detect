@@ -16,9 +16,11 @@ import threading
 import time
 import traceback
 import uuid
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 MAX_MB = int(os.environ.get("MAX_UPLOAD_MB", "60"))
 MAX_QUEUE = int(os.environ.get("MAX_QUEUE", "6"))
@@ -70,7 +72,8 @@ def worker():
         from models import ensure_models
         ensure_models()
         from pipeline import Analyzer
-        state["analyzer"] = Analyzer()
+        state["analyzer"] = Analyzer(device=os.environ.get("DFD_DEVICE", "cpu"),
+                                     face_device=os.environ.get("DFD_FACE_DEVICE", "cpu"))
         state["ready"] = True
     except Exception as e:  # noqa: BLE001
         state["error"] = f"model failed to load: {e}"
@@ -126,6 +129,9 @@ def health():
 
 @app.post("/api/analyze")
 async def analyze(file: UploadFile = File(...), degrade: str = Form("none")):
+    if not state["ready"]:
+        raise HTTPException(503, "The detector is still loading. Please wait and try again."
+                            if not state["error"] else "The detector could not start. Check the server log.")
     if degrade not in ("none", "blur", "compress"):
         raise HTTPException(422, "degrade must be none, blur or compress")
     ext = os.path.splitext(file.filename or "")[1].lower()
@@ -136,13 +142,20 @@ async def analyze(file: UploadFile = File(...), degrade: str = Form("none")):
     fd, path = tempfile.mkstemp(suffix=ext, dir=os.environ.get("UPLOAD_DIR"))
     size = 0
     with os.fdopen(fd, "wb") as fh:
-        while chunk := await file.read(1 << 20):
-            size += len(chunk)
-            if size > MAX_MB << 20:
-                fh.close()
-                os.remove(path)
-                raise HTTPException(413, f"the video is larger than {MAX_MB} MB")
-            fh.write(chunk)
+        try:
+            while chunk := await file.read(1 << 20):
+                size += len(chunk)
+                if size > MAX_MB << 20:
+                    raise HTTPException(413, f"the video is larger than {MAX_MB} MB")
+                fh.write(chunk)
+            if not size:
+                raise HTTPException(422, "The video file is empty.")
+        except BaseException:
+            fh.close()
+            os.remove(path)
+            raise
+        finally:
+            await file.close()
     jid = uuid.uuid4().hex[:16]
     jobs[jid] = dict(status="queued", step="queued", progress=0.0, created=time.time(),
                      position=work.qsize() + 1)
@@ -161,3 +174,19 @@ def job(jid: str):
                            and x["created"] < j["created"])
     out["ready"] = state["ready"]
     return out
+
+
+# Optional local presentation UI. API routes above take precedence.
+ui_dir = os.environ.get("DFD_UI_DIR")
+if ui_dir:
+    app.mount("/demo", StaticFiles(directory=ui_dir, html=True), name="demo")
+sample_dir = os.environ.get("DFD_SAMPLE_DIR")
+if sample_dir:
+    from fastapi.responses import FileResponse
+
+    @app.get("/api/samples/{kind}")
+    def sample(kind: str):
+        names = {"real": "000.mp4", "fake": "000_003.mp4"}
+        if kind not in names or not (Path(sample_dir) / names[kind]).is_file():
+            raise HTTPException(404, "Sample unavailable; choose a video from your laptop.")
+        return FileResponse(Path(sample_dir) / names[kind], media_type="video/mp4")
