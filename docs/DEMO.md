@@ -17,12 +17,21 @@ npm ci --no-audit --no-fund
 npm run build
 ```
 
-Then double-click `Start-Demo.cmd` in the repository. Keep its window open and
-visit **http://127.0.0.1:7860/demo/**. Wait for **Ready**. Sample buttons load the
+Then double-click `Start-Demo.cmd` in the repository. Keep its server window open;
+the browser opens **http://127.0.0.1:7860/demo/** when the model is **Ready**.
+Repeated clicks reuse the checker; a startup lock prevents simultaneous GPU loads.
+An unrelated application on the port is reported before loading the models.
+Sample buttons load the
 videos already on the laptop; inference uses the local GPU, with no HF quota.
 Close the command window to stop it. First-time model loading can take a few minutes.
 Face detection also uses the GPU on this laptop. If another GPU app leaves too
 little memory, start with `Start-Demo.cmd --face-device cpu` (slower face preparation).
+
+Before presenting, double-click `Check-Demo.cmd`. It checks the loaded model status,
+local website and pending jobs without loading another model. It is a readiness
+check, not an accuracy test; still try one real and one fake sample. The laptop's
+**Deepfake Demo** folder contains shortcuts for both commands. Starting the Python
+launcher directly does not open a browser unless `--open-browser` is supplied.
 
 To check setup without launching:
 

@@ -3,12 +3,12 @@
 Run with the project's DFD-FCG Python environment. See docs/DEMO.md.
 """
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
-import urllib.error
-import urllib.request
+import threading
+
+from demo_support import existing_checker, launcher_lock, open_when_ready, wait_ready
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,16 +31,34 @@ def main():
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--online", action="store_true", help="Allow missing model downloads; offline by default")
     parser.add_argument("--check", action="store_true", help="Check files/dependencies without starting the server")
+    parser.add_argument("--open-browser", action="store_true", help="Open the local website when its model is ready")
     args = parser.parse_args()
-    if not args.check:
-        try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{args.port}/", timeout=2) as response:
-                running = json.load(response)
-            if running.get("service") == "deepfake video checker":
-                print(f"Checker already running: http://127.0.0.1:{args.port}/demo/", flush=True)
-                return
-        except (OSError, ValueError):
-            pass
+    if not 1 <= args.port <= 65535:
+        parser.error("port must be between 1 and 65535")
+    if args.check:
+        return serve(args, parser)
+    try:
+        if existing_checker(args.port):
+            return reuse(args)
+        with launcher_lock(args.port) as acquired:
+            if not acquired:
+                print("Another launcher is starting the checker; waiting for it...", flush=True)
+                wait_ready(args.port)
+                return reuse(args)
+            if existing_checker(args.port):
+                return reuse(args)
+            return serve(args, parser)
+    except (OSError, RuntimeError) as exc:
+        parser.error(str(exc))
+
+
+def reuse(args):
+    print(f"Checker already running: http://127.0.0.1:{args.port}/demo/", flush=True)
+    if args.open_browser and not open_when_ready(args.port):
+        raise RuntimeError("The checker is not ready. See the original server window for details.")
+
+
+def serve(args, parser):
     upstream, checkpoint = Path(args.upstream).resolve(), Path(args.checkpoint).resolve()
     for path in [upstream / "src", upstream / "misc/20words_mean_face.npy", checkpoint,
                  ROOT / "web/checker/dist/index.html", ROOT / "service/app/fusion.json",
@@ -72,6 +90,8 @@ def main():
     if args.check:
         return
     print(f"Open http://127.0.0.1:{args.port}/demo/ (wait for Ready before uploading)", flush=True)
+    if args.open_browser:
+        threading.Thread(target=open_when_ready, args=(args.port,), daemon=True).start()
     uvicorn.run("main:app", host="127.0.0.1", port=args.port, log_level="info")
 
 
