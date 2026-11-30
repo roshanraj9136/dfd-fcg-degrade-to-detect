@@ -151,6 +151,26 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(faces, [])
         self.assertIn("no clear face", reason)
 
+    def test_partial_recovery_does_not_drop_another_substantial_shot(self):
+        frames = list(range(0, 300, 12))
+        free = {i: ([[0., 0., 50., 50.]] if i <= 120 else
+                    [[200., 0., 250., 50.]] if i >= 156 else []) for i in frames}
+        layout = np.array([[0, 30, 60, 90], [90, 120, 150, 180], [180, 210, 240, 270]])
+        dense = np.array([[s, s+30, s+60, s+90] for s in range(0, 205, 6)])
+        faces, _, reason = select_face_tracks(free, frames, np.unique(layout), layout=layout, candidate_layout=dense)
+        self.assertEqual(faces, [])
+        self.assertIn("separate checks", reason)
+
+    def test_partial_recovery_keeps_two_people_in_the_same_shot(self):
+        frames = list(range(0, 300, 12))
+        free = {i: ([[0., 0., 50., 50.], [200., 0., 250., 50.]] if i >= 120 else []) for i in frames}
+        layout = np.array([[0, 30, 60, 90], [90, 120, 150, 180], [180, 210, 240, 270]])
+        dense = np.array([[s, s+30, s+60, s+90] for s in range(0, 205, 6)])
+        faces, chosen, reason = select_face_tracks(free, frames, np.unique(layout), layout=layout, candidate_layout=dense)
+        self.assertIsNone(reason)
+        self.assertEqual(len(faces), 2)
+        self.assertGreaterEqual(chosen.min(), 120)
+
 
 class LiveIntegrationTests(unittest.TestCase):
     def analyzer(self):

@@ -159,7 +159,7 @@ def _covers_frames(boxes, frames, det_every):
 
 
 def _valid_clips_for_track(boxes, candidate_layout, det_every, last_det):
-    """Clips whose frames stay inside one contiguous tracked segment (no scene-cut jump)."""
+    """Clips inside one geometrically contiguous track; this does not verify identity across scene cuts."""
     if not boxes:
         return []
     keys = sorted(int(k) for k in boxes)
@@ -254,11 +254,21 @@ def select_face_tracks(free, det_frames, needed, layout=None, candidate_layout=N
             pick = np.unique(np.linspace(0, len(valid) - 1, min(len(layout), len(valid))).round().astype(int))
             chosen_layout = np.stack([valid[j] for j in pick])
             chosen_needed = np.unique(chosen_layout)
-            faces = [prim]
+            # Do not silently omit another substantial face/shot just because it
+            # needs a different time window. All model faces currently share one
+            # layout, so such a video requires separate continuous-shot uploads.
+            important = [(i, b, w) for i, (b, w) in enumerate(tracks)
+                         if i != idx0 and len(b) >= min_det and w >= second_size * main_w
+                         and _valid_clips_for_track(b, candidate_layout, det_every, last_det)]
+            if len(important) >= max_faces or any(not _covers_frames(b, chosen_needed, det_every)
+                                                  for _, b, _ in important):
+                return [], layout, "different face segments need separate checks; upload one continuous shot at a time"
+            faces = [prim] + [b for _, b, _ in important]
+            selected = {idx0} | {i for i, _, _ in important}
             for i, (b, w) in enumerate(tracks):
                 if len(faces) >= max_faces:
                     break
-                if i == idx0 or len(b) < second_presence * len(prim) or w < second_size * main_w:
+                if i in selected or len(b) < second_presence * len(prim) or w < second_size * main_w:
                     continue
                 if _covers_frames(b, chosen_needed, det_every):
                     faces.append(b)
