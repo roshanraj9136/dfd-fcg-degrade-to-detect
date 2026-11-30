@@ -383,6 +383,11 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
               Checked {r.meta.clips} face clips{r.meta.seconds_covered != null ? ` from the first ${r.meta.seconds_covered} seconds` : ""}.
               {" "}Audio and the truth of what is said are outside this check.
             </p>
+            {r.meta.recovered && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Partial check: a continuous face was recovered from part of this video. The result applies to the sampled clips
+              {r.timeline?.length ? ` (${Math.min(...r.timeline.map(t => t.start)).toFixed(1)}–${Math.max(...r.timeline.map(t => t.end)).toFixed(1)}s)` : ""}.
+              {" "}Intro frames and cutaways outside those clips were not checked.
+            </p>}
           </div>
           {preview && <video src={preview} className="hidden h-28 rounded-2xl shadow-sm md:block" muted autoPlay loop playsInline />}
         </div>

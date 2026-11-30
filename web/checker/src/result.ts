@@ -12,6 +12,7 @@ export type Result = {
   meta: {
     fps: number; frames_used: number; clips: number; width: number; height: number; degrade: string; seconds: number;
     device?: string; faces_checked?: number; face_shown?: number; mirrored?: boolean; seconds_covered?: number;
+    recovered?: boolean;
   };
 };
 
@@ -43,6 +44,7 @@ export function parseResult(value: unknown): Result {
   for (const key of ["seconds_covered", "faces_checked", "face_shown"]) {
     if (r.meta[key] !== undefined && !positive(r.meta[key])) return fail();
   }
+  if (r.meta.recovered !== undefined && typeof r.meta.recovered !== "boolean") return fail();
   if (r.faces !== undefined && (!Array.isArray(r.faces) || !r.faces.every(f => object(f) &&
       [f.p, f.p_original, f.p_strict].every(probability) && (f.p_dfd === undefined || probability(f.p_dfd))))) return fail();
   if (r.timeline !== undefined && (!Array.isArray(r.timeline) || !r.timeline.every(t => object(t) &&

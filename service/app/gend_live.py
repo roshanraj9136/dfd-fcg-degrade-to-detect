@@ -9,6 +9,7 @@ frames of the clips.
 """
 import gc
 import json
+import math
 import os
 import struct
 from pathlib import Path
@@ -23,28 +24,71 @@ from reliability import (InvalidScores, finite_array, logit, mean_probability,
 
 REPOS = {"clip": "yermandy/GenD_CLIP_L_14", "pe": "yermandy/GenD_PE_L"}
 NORM = {"clip": ((0.48145466, 0.4578275, 0.40821073), (0.26862954, 0.26130258, 0.27577711))}
-_SAFE_DTYPES = {"F16": "float16", "BF16": "bfloat16", "F32": "float32", "F64": "float64", "I64": "int64", "I32": "int32"}
+_SAFE_DTYPES = {"F16": ("float16", 2), "BF16": ("bfloat16", 2), "F32": ("float32", 4),
+                "F64": ("float64", 8), "I64": ("int64", 8), "I32": ("int32", 4),
+                "I16": ("int16", 2), "I8": ("int8", 1), "U8": ("uint8", 1), "BOOL": ("bool", 1)}
+
+
+def _safetensors_layout(fh):
+    """Validate the fallback file before allocating tensor storage (same contiguous layout as safetensors)."""
+    size = fh.seek(0, 2)
+    fh.seek(0)
+    prefix = fh.read(8)
+    if len(prefix) != 8:
+        raise ValueError("truncated safetensors header")
+    hlen = struct.unpack("<Q", prefix)[0]
+    if hlen > 100_000_000 or hlen > size - 8:
+        raise ValueError("invalid safetensors header length")
+    header = json.loads(fh.read(hlen))
+    if not isinstance(header, dict):
+        raise ValueError("invalid safetensors header")
+    base, tensors = 8 + hlen, []
+    for name, item in header.items():
+        if name == "__metadata__":
+            continue
+        if not isinstance(item, dict) or item.get("dtype") not in _SAFE_DTYPES:
+            raise ValueError(f"unsupported safetensors tensor: {name}")
+        shape, offsets = item.get("shape"), item.get("data_offsets")
+        if not isinstance(shape, list) or any(type(x) is not int or x < 0 for x in shape):
+            raise ValueError(f"invalid tensor shape: {name}")
+        if not isinstance(offsets, list) or len(offsets) != 2 or any(type(x) is not int for x in offsets):
+            raise ValueError(f"invalid tensor offsets: {name}")
+        start, end = offsets
+        dtype, width = _SAFE_DTYPES[item["dtype"]]
+        if start < 0 or end < start or end > size - base or end - start != math.prod(shape) * width:
+            raise ValueError(f"tensor bounds or byte count do not match: {name}")
+        tensors.append((name, dtype, shape, start, end))
+    cursor = 0
+    for _, _, _, start, end in sorted(tensors, key=lambda x: (x[3], x[4])):
+        if start != cursor:
+            raise ValueError("overlapping or incomplete safetensors data")
+        cursor = end
+    if cursor != size - base:
+        raise ValueError("trailing safetensors data")
+    return base, tensors
 
 
 def _load_safetensors(path):
-    """Load safetensors via mmap, falling back to streamed tensor reads if Windows pagefile commit is tight."""
+    """Use mmap normally; on OS mapping failure read directly into owned buffers.
+
+    The fallback still holds one full state dict, but avoids read/bytearray/clone
+    copies of each tensor. It does not guarantee startup under insufficient RAM.
+    """
     from safetensors.torch import load_file
     try:
         return load_file(path)
     except OSError:
         out = {}
         with open(path, "rb") as fh:
-            (hlen,) = struct.unpack("<Q", fh.read(8))
-            header = json.loads(fh.read(hlen).decode("utf-8"))
-            base = 8 + hlen
-            for k, meta in header.items():
-                if k == "__metadata__":
-                    continue
-                s, e = meta["data_offsets"]
-                fh.seek(base + s)
-                dt = getattr(torch, _SAFE_DTYPES[meta["dtype"]])
-                buf = bytearray(fh.read(e - s))
-                out[k] = torch.frombuffer(buf, dtype=dt).reshape(meta["shape"]).clone()
+            base, tensors = _safetensors_layout(fh)
+            for name, dtype, shape, start, end in tensors:
+                fh.seek(base + start)
+                buf = bytearray(end - start)
+                if fh.readinto(buf) != len(buf):
+                    raise ValueError(f"truncated safetensors tensor: {name}")
+                dt = getattr(torch, dtype)
+                # frombuffer retains its owner's reference, so storage survives file close and loop reuse.
+                out[name] = (torch.frombuffer(buf, dtype=dt).reshape(shape) if buf else torch.empty(shape, dtype=dt))
         return out
 
 

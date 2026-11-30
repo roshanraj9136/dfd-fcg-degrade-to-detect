@@ -1,0 +1,18 @@
+{
+  "normal": {
+    "mode": "normal",
+    "tensor_bytes": 16777216,
+    "private_delta": 25239552
+  },
+  "fallback": {
+    "mode": "fallback",
+    "tensor_bytes": 16777216,
+    "private_delta": 42274816
+  },
+  "fixed": {
+    "mode": "readinto_owned_buffer",
+    "tensor_bytes": 16777216,
+    "private_delta": 16826368
+  },
+  "caveat": "Fresh CPU processes, synthetic 16 MiB fixture; process private-memory deltas, not full-model peak startup memory."
+}

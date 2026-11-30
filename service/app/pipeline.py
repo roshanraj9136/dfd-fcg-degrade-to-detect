@@ -386,6 +386,7 @@ class Analyzer:
         n = len(small)
         win = window_frames(fps_int)
         layout = clip_layout(fps_int, n, CLIPS, win)
+        original_layout = layout.copy()
         dense = clip_layout(fps_int, n, max(CLIPS * 4, 32), win)
         needed = np.unique(layout)
         progress("face", 0.0)
@@ -401,7 +402,8 @@ class Analyzer:
         clip_idx = np.array([[pos[f] for f in c] for c in layout])
         h, w = hw
         return dict(t0=t0, marks=marks, crops=crops, clip_idx=clip_idx, clms=[g["crop_lm"] for g in geo],
-                    fps=fps_int, needed=needed, w=w, h=h, degrade=degrade, seconds_covered=round(n / fps_int, 1))
+                    fps=fps_int, needed=needed, w=w, h=h, degrade=degrade, seconds_covered=round(n / fps_int, 1),
+                    recovered=not np.array_equal(layout, original_layout))
 
     def infer(self, crops, clip_idx, flip=None, probe=True, progress=lambda step, frac: None):
         """GPU part. For every face: DFD-FCG with exact attribution on the clips, the same clips mirrored (FLIP_TTA),
@@ -533,6 +535,7 @@ class Analyzer:
             meta=dict(fps=st["fps"], frames_used=int(len(st["needed"])), clips=int(len(clip_idx)),
                       faces_checked=len(outs), face_shown=k + 1, mirrored="flip" in outs[k],
                       seconds_covered=st.get("seconds_covered"), width=int(st["w"]), height=int(st["h"]),
+                      recovered=bool(st.get("recovered", False)),
                       degrade=st["degrade"] or "none", seconds=round(time.time() - t0, 1), timing=marks),
         )
 
