@@ -40,4 +40,18 @@ on Example 9 and the live borderline Example 6 have not been fixed by these chan
 A smaller-batch laptop setting was considered after observing high GPU memory usage,
 but was not included: automatic approval review blocked the controlled local restart
 needed to verify it. The running, tested server was retained. No second GPU Analyzer
-was launched alongside it. Cloud upload/verification is recorded separately when done.
+was launched alongside it. Cloud verification completed successfully; details follow below.
+
+
+## Production verification
+
+Hugging Face Space revision `a485a045ad340423a83566c3dc778ca0ee7c9ac4`
+returned REAL for the authentic control (p=0.20650), FAKE for the labelled deepfake
+(p=0.99985), and REAL for previously failing Example 4 (p=0.22867,
+`meta.recovered=true`). See [live.json](live.json) for numeric outputs.
+The production website bundle was checked for the visible partial-coverage notice.
+
+The laptop checker remains running at http://127.0.0.1:7860/demo/ using the reviewed
+code. Its successful startup and sample checks are recorded above. Full browser
+interaction was unavailable; verification covers API responses, served assets,
+TypeScript/build and regression checks.
