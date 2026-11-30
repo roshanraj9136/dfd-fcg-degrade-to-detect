@@ -1,0 +1,170 @@
+[
+  {
+    "id": "dfe24_example_4",
+    "label": "REAL",
+    "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_4.mp4",
+    "sha256": "8009bd05952198ab8966c0639efa12a8b914ef60206ea84def212c11f05d7050",
+    "before": {
+      "status": "error",
+      "error": "no clear face could be followed through most of the video",
+      "wall_seconds": 3.1
+    },
+    "after": {
+      "status": "done",
+      "correct": true,
+      "wall_seconds": 87.5,
+      "verdict": "REAL",
+      "p": 0.23114469001890423,
+      "p_original": 0.4275189668610049,
+      "p_dfd": 0.3926422699190614,
+      "p_strict": 0.36521637532377876,
+      "confidence": 0.7688553099810957,
+      "members": {
+        "dfd": 0.3926422699190614,
+        "pe_ft": 0.23208512858139363,
+        "pe_ft_sc": 0.15713581381298675,
+        "pe": 0.6149901718998819,
+        "pe_sc": 0.47194855657013746
+      },
+      "detectors": [
+        "DFD-FCG",
+        "GenD-PE (retrained)",
+        "GenD-PE"
+      ],
+      "heads": [
+        -0.49652277782766435,
+        0.1299098892070864,
+        -0.5387423995355126
+      ],
+      "blur_response": [
+        0.15938626703974518,
+        0.36470390295200505,
+        0.20335073699413903
+      ],
+      "spurious_logit": [
+        -0.0013886502633979163,
+        0.26274512301402897,
+        0.1926227954169368
+      ],
+      "faces": [
+        {
+          "p": 0.23114469001890423,
+          "p_original": 0.4275189668610049,
+          "p_strict": 0.36521637532377876,
+          "p_dfd": 0.3926422699190614,
+          "members": {
+            "dfd": 0.3926422699190614,
+            "pe_ft": 0.23208512858139363,
+            "pe_ft_sc": 0.15713581381298675,
+            "pe": 0.6149901718998819,
+            "pe_sc": 0.47194855657013746
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "start": 4.17,
+          "end": 7.13,
+          "p": 0.20769915734272848,
+          "faces": [
+            0.20769915734272848
+          ]
+        },
+        {
+          "start": 4.6,
+          "end": 7.57,
+          "p": 0.1868944231889684,
+          "faces": [
+            0.1868944231889684
+          ]
+        },
+        {
+          "start": 4.83,
+          "end": 7.8,
+          "p": 0.16917065304687073,
+          "faces": [
+            0.16917065304687073
+          ]
+        },
+        {
+          "start": 5.27,
+          "end": 8.23,
+          "p": 0.18701951882478637,
+          "faces": [
+            0.18701951882478637
+          ]
+        },
+        {
+          "start": 5.7,
+          "end": 8.67,
+          "p": 0.2297944390534416,
+          "faces": [
+            0.2297944390534416
+          ]
+        },
+        {
+          "start": 6.13,
+          "end": 9.1,
+          "p": 0.3244659471381965,
+          "faces": [
+            0.3244659471381965
+          ]
+        },
+        {
+          "start": 6.37,
+          "end": 9.33,
+          "p": 0.24740450693232077,
+          "faces": [
+            0.24740450693232077
+          ]
+        },
+        {
+          "start": 6.8,
+          "end": 9.77,
+          "p": 0.31883786606374487,
+          "faces": [
+            0.31883786606374487
+          ]
+        }
+      ],
+      "meta": {
+        "fps": 30,
+        "frames_used": 50,
+        "clips": 8,
+        "faces_checked": 1,
+        "face_shown": 1,
+        "mirrored": false,
+        "seconds_covered": 10.0,
+        "width": 480,
+        "height": 854,
+        "recovered": true,
+        "degrade": "none",
+        "seconds": 69.0,
+        "timing": {
+          "read": 1.26,
+          "face": 1.26,
+          "landmarks": 4.7,
+          "landmarks_done": 7.54,
+          "crops_done": 8.29,
+          "model_seconds": 60.64
+        }
+      }
+    }
+  },
+  {
+    "id": "dfe24_example_7",
+    "label": "REAL",
+    "source": "https://raw.githubusercontent.com/nuriachandra/Deepfake-Eval-2024/95cf60e5d60d49d32071422fcc97fc2a216e6c38/labeling-examples/Example_7.mp4",
+    "sha256": "7ec725eb4372458f147c25598fb1880ed72f22337c6c544b361af7963b5c3494",
+    "before": {
+      "status": "error",
+      "error": "the main face was lost in part of the clips",
+      "wall_seconds": 4.1
+    },
+    "after": {
+      "status": "error",
+      "error": "different face segments need separate checks; upload one continuous shot at a time",
+      "wall_seconds": 4.1
+    }
+  }
+]
