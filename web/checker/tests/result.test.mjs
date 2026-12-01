@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseResult } from "../src/result.ts";
+import { detectorDisagreement, parseResult } from "../src/result.ts";
 
 function result(p = 0.2) {
   return {
@@ -35,4 +35,26 @@ test("accepts optional fields from older valid server responses", () => {
   for (const k of ["confidence", "members", "faces", "timeline", "p_dfd"]) delete r[k];
   delete r.meta.seconds_covered;
   assert.equal(parseResult(r), r);
+});
+
+test("high combined confidence does not hide opposite network predictions", () => {
+  const r = result(0.08);
+  r.members = {pe: 0.7, pe_ft: 0.1, pe_sc: 0.46, pe_ft_sc: 0.06};
+  assert.deepEqual(detectorDisagreement(parseResult(r)), {released: 0.7, retrained: 0.1});
+  assert.equal(r.verdict, "REAL");
+  assert.equal(r.p, 0.08);
+});
+
+test("disagreement is symmetric and respects the exact model boundary", () => {
+  assert.deepEqual(detectorDisagreement({members:{pe:0.2, pe_ft:0.8}}), {released:0.2, retrained:0.8});
+  assert.ok(detectorDisagreement({members:{pe:0.5, pe_ft:0.49}}));
+  for (const members of [{pe:0.1,pe_ft:0.2}, {pe:0.9,pe_ft:0.5}, {pe:0.5,pe_ft:0.5}]) {
+    assert.equal(detectorDisagreement({members}), null);
+  }
+});
+
+test("missing raw scores do not invent a disagreement or count calibrated twins as votes", () => {
+  for (const members of [undefined, null, {}, {pe:0.8, pe_ft_sc:0.2}, {pe:NaN, pe_ft:0.3}]) {
+    assert.equal(detectorDisagreement({members}), null);
+  }
 });

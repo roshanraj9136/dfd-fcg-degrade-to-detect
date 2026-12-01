@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Health, Progress, Result } from "./api";
 import { SAMPLES, check, fetchSample, health, onSpaceStatus } from "./api";
+import { detectorDisagreement } from "./result";
 import { Logo, People, Spinner, Timeline } from "./art";
 import { DetectorBar, FlowArrow, FlowArt, MiniIcon, ScanArt, StatRing, VerdictEmblem } from "./art2";
 import ACC from "./accuracy.json";
@@ -356,6 +357,7 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
   const nFaces = r.meta.faces_checked ?? 1;
   const shown = r.meta.face_shown ?? 1;
   const dets = detectorBars(r);
+  const disagreement = detectorDisagreement(r);
   const band = ACC.bands?.find((b) => conf >= b.lo && conf < b.hi);
   const where = fake ? (topFake[1] > 0 ? REGION_WORDS[topFake[0]] : null) : (topReal[1] < 0 ? REGION_WORDS[topReal[0]] : null);
   return (
@@ -368,14 +370,19 @@ function ResultView({ r, preview, refEl, onAgain }: { r: Result; preview: string
             <h2 className={`text-5xl font-black tracking-tight ${fake ? "text-fake" : "text-real"}`}>{fake ? "FAKE" : "REAL"}</h2>
             <p className="mt-1 text-lg font-semibold text-slate-800">{fake ? "The model predicts a manipulated face." : "The model predicts an authentic face."}</p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-800">{Math.round(conf * 100)}% confidence</span>
+              <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-800">{Math.round(conf * 100)}% {disagreement ? "combined model score" : "confidence"}</span>
               {r.meta.degrade !== "none" && (
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600">
                   tested with {r.meta.degrade === "blur" ? "blur" : "compression"} added
                 </span>
               )}
             </div>
-            {band && <p className="mt-2 text-xs text-slate-600">In our tests, answers this confident were right {pct(band.acc ?? 0)} of the time.</p>}
+            {disagreement && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" role="note">
+              <strong>Models disagree.</strong> Before quality correction, the original detail detector scores this face
+              {" "}{pct(disagreement.released)} fake; the retrained detector scores it {pct(disagreement.retrained)} fake.
+              {" "}They give opposite predictions. The combined result can still be wrong; verify the original source.
+            </p>}
+            {band && !disagreement && <p className="mt-2 text-xs text-slate-600">In our tests, answers this confident were right {pct(band.acc ?? 0)} of the time.</p>}
             {conf < 0.65 && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Close decision: the score is near the REAL/FAKE boundary. Check the original source before relying on this prediction.
             </p>}
