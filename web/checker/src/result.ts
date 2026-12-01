@@ -23,6 +23,16 @@ const positive = (v: unknown): v is number => finite(v) && v > 0;
 const vector = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every(finite);
 const label = (p: number) => p >= 0.5 ? "FAKE" : "REAL";
 
+/** Expose conflicting raw network predictions, even when fusion is confident.
+ * The calibrated and uncalibrated variants are not independent votes.
+ */
+export function detectorDisagreement(r: Pick<Result, "members">) {
+  const released = r.members?.pe;
+  const retrained = r.members?.pe_ft;
+  if (!probability(released) || !probability(retrained) || label(released) === label(retrained)) return null;
+  return { released, retrained };
+}
+
 /** A TypeScript cast cannot validate an API response. Never render missing/invalid scores as REAL. */
 export function parseResult(value: unknown): Result {
   const fail = () => { throw new Error("The checker returned an invalid result. Please run the check again."); };
