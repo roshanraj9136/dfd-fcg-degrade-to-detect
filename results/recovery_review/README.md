@@ -1,8 +1,8 @@
 # Review and verification of face recovery / checkpoint loading
 
 Built on Antigravity's PR #10. Model tensors, five-score fusion, 0.5 threshold and
-quality self-calibration are unchanged. The failed calibration searches are recorded
-under `results/ensemble/{robust_fusion,condition_fusion}`; neither was deployed.
+quality self-calibration are unchanged. Rejected experimental alternatives have
+been removed from the working project; no rejected model was deployed.
 
 ## Corrected review findings
 
